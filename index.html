@@ -173,6 +173,13 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 #cats :checked+span{border-color:var(--c);background:var(--campo);font-weight:700}#cats :checked+span .ic{background:var(--c);color:var(--bg)}
 #cats :focus-visible+span{outline:3px solid var(--bar);outline-offset:-1px}
 @media(min-height:800px){#cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Foto del ticket */
+#ticket{display:grid;gap:8px}#bfoto{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1.5px dashed var(--bar);border-radius:12px;color:var(--bar)}#bfoto svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ticket .soft{margin:0;font-size:14px;text-align:center}
+#tcaja{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--track);border-radius:12px;padding:8px}#tcaja p{margin:0;font-size:14px;line-height:1.35}
+#tver{padding:0;border:0;border-radius:8px;overflow:hidden;width:48px;height:60px;min-height:0}#tver img{display:block;width:100%;height:100%;object-fit:cover}
+#tquita{border:0;padding:8px;font-size:14px;text-decoration:underline}#tcaja u{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}#tcaja u i{display:block;height:100%;width:0;background:var(--bar)}
+#tgrande{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;overflow:auto}#tgrande img{display:block;width:100%;border-radius:8px}#tgrande button{position:sticky;bottom:0;width:100%;margin-top:8px;background:var(--deep);color:#fff}
 fieldset{border:0;padding:0;margin:0}.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#fecha,#cajameses{grid-column:1/-1}
 #pie{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
 #num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;user-select:none;-webkit-user-select:none}
@@ -267,6 +274,9 @@ dialog form{display:grid;gap:12px}dialog .fila{justify-content:space-between;fle
 <dialog id="hoja" aria-labelledby="ht"><form id="nuevo" autocomplete="off" novalidate>
   <h2 class="vh" id="ht">Nuevo gasto</h2>
   <div class="monto num"><button type="button" id="hcerrar" aria-label="Cerrar">×</button><span aria-hidden="true">$</span><input id="monto" inputmode="none" placeholder="0" aria-label="¿Cuánto gastaste?" maxlength="14"></div>
+  <div id="ticket"><button type="button" id="bfoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>Llenar con foto del ticket</button><p class="soft" id="tpeso" hidden>La primera vez descarga 29 MB. Después funciona sin internet.</p>
+    <div id="tcaja" hidden><button type="button" id="tver" aria-label="Ver la foto del ticket"><img id="tmini" alt=""></button><div><p id="tmsj" role="status"></p><u id="tbar"><i></i></u></div><button type="button" id="tquita">Cancelar</button></div>
+    <input type="file" id="tfoto" accept="image/*" hidden></div>
   <fieldset><legend class="vh">Categoría</legend><div id="cats"></div></fieldset>
   <div class="par"><select id="cuando" aria-label="Fecha"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="otra">Otra fecha</option></select><select id="pago" aria-label="Forma de pago"></select>
     <input type="date" id="fecha" aria-label="Otra fecha" hidden>
@@ -274,6 +284,7 @@ dialog form{display:grid;gap:12px}dialog .fila{justify-content:space-between;fle
   <input id="concepto" enterkeyhint="done" maxlength="80" placeholder="¿En qué? (opcional)" aria-label="¿En qué?" list="previos"><datalist id="previos"></datalist>
   <div id="pie"><p class="err" id="err" role="alert" hidden></p><div id="num"></div><button id="guardar" disabled>Guardar gasto</button></div>
 </form></dialog>
+<dialog id="tgrande" aria-label="Foto del ticket"><img id="tamano" alt="Foto del ticket"><button id="tcierra">Cerrar foto</button></dialog>
 <dialog id="dlg" aria-labelledby="dt"><form id="fed" novalidate><h2 id="dt">Editar gasto</h2>
   <label for="e-monto">Monto<input id="e-monto" inputmode="decimal"></label>
   <label for="e-concepto">Concepto<input id="e-concepto" maxlength="80"></label>
@@ -713,6 +724,54 @@ $('num').onclick=e=>{const b=e.target.closest('button');if(!b)return;let[t,c]=$(
   else if(t.length<8)t=(t+k).replace(/^0+(?=\d)/,'');
   if(c!==undefined&&!t)t='0';
   $('monto').value=t.replace(/\B(?=(\d{3})+$)/g,',')+(c===undefined?'':'.'+c);$('err').hidden=true;$('monto').dispatchEvent(new Event('input',{bubbles:true}))};
+// Foto del ticket: se lee en este teléfono, llena el formulario y no se guarda ni se envía.
+{
+  let w=null,url='',antes=null,turno=0,puso=null;
+  const lee=()=>JSON.stringify(['monto','concepto','cuando','fecha','pago'].map(i=>$(i).value).concat(document.querySelector('[name=cat]:checked')?.value));
+  const di=(t,v)=>{$('tmsj').textContent=t;$('tbar').hidden=v===undefined;if(v!==undefined)$('tbar').firstElementChild.style.width=Math.round(v*100)+'%'};
+  const para=()=>{w?.terminate();w=null};
+  // Al quitar la foto se va también lo que llenó, para no guardar por error el monto de otro ticket.
+  const vacia=()=>{if(!puso)return;for(const i of['monto','concepto'])if($(i).value===puso[i])$(i).value='';if($('fecha').value===puso.fecha){$('cuando').value='hoy';$('fecha').value='';$('fecha').hidden=true}const v=JSON.parse(antes);if($('pago').value===puso.pago)$('pago').value=v[4];const c=[...document.getElementsByName('cat')];if(c.find(x=>x.checked)?.value===puso.cat){const b=c.find(x=>x.value===v[5]);if(b)b.checked=true}puso=null;$('monto').dispatchEvent(new Event('input',{bubbles:true}))};
+  const quita=()=>{turno++;para();vacia();$('tcaja').hidden=true;$('bfoto').hidden=false;$('tmini').removeAttribute('src');$('tamano').removeAttribute('src');URL.revokeObjectURL(url);url='';if($('tgrande').open)$('tgrande').close()};
+  const peso=async()=>{let hay=0;try{hay=(await(await caches.open('lector-1')).keys()).length}catch{}$('tpeso').hidden=hay>2||!$('tcaja').hidden};
+  async function pixeles(f){
+    url=URL.createObjectURL(f);const i=new Image();i.src=url;await i.decode();$('tmini').src=$('tamano').src=url;
+    const e=Math.min(1,2000/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*e);c.height=Math.round(i.naturalHeight*e);
+    const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),r={px:d.data,w:c.width,h:c.height};c.width=c.height=0;return r}
+  function llena(r){
+    const falta=[],toco=lee()!==antes;
+    if(!r.centavos&&!r.fecha)return di('No pude leer este ticket. Intenta con más luz, de frente y con el papel completo, o llénalo a mano.');
+    if(r.centavos){if(!$('monto').value||!toco)$('monto').value=(r.centavos/100).toLocaleString('en-US',{minimumFractionDigits:r.centavos%100?2:0})}else falta.push('el monto');
+    if(r.fecha){const h=new Date(),a=new Date();a.setDate(a.getDate()-1);$('cuando').value=r.fecha===iso(h)?'hoy':r.fecha===iso(a)?'ayer':'otra';$('fecha').value=r.fecha;$('fecha').hidden=$('cuando').value!=='otra'}else falta.push('la fecha');
+    // Si ya se compró ahí, se usa el mismo nombre y categoría.
+    const k=s=>s.normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase(),previo=r.comercio&&gastos.find(g=>k(g.concepto)===k(r.comercio));
+    if(r.comercio){if(!$('concepto').value||!toco)$('concepto').value=previo?previo.concepto:r.comercio}else falta.push('el comercio');
+    const cat=previo?.cat||r.cat;if(cat&&!toco){const b=[...document.getElementsByName('cat')].find(x=>x.value===cat);b.checked=true;$('cats').scrollLeft=b.parentElement.offsetLeft-16}
+    if(r.pago&&!toco)$('pago').value=r.pago;
+    puso={monto:$('monto').value,concepto:$('concepto').value,fecha:$('fecha').value,pago:$('pago').value,cat:document.querySelector('[name=cat]:checked').value};
+    $('monto').dispatchEvent(new Event('input',{bubbles:true}));$('err').hidden=true;
+    const igual=r.centavos&&r.fecha&&gastos.find(g=>g.centavos===r.centavos&&g.fecha===r.fecha);
+    di((igual?`Ojo: ya hay un gasto de ${$$(igual.centavos)} ese día (${igual.concepto||igual.cat}). `:'')+(falta.length?`No encontré ${falta.join(' ni ')}. `:'')+(r.centavos&&!r.seguro?'No estoy seguro del monto: compáralo con la foto.':'Revisa los datos antes de guardar.'))}
+  $('bfoto').onclick=()=>$('tfoto').click();
+  $('tfoto').onchange=async()=>{
+    const f=$('tfoto').files[0];$('tfoto').value='';if(!f)return;
+    const n=++turno;antes=lee();$('bfoto').hidden=$('tpeso').hidden=true;$('tcaja').hidden=false;$('tquita').textContent='Cancelar';di('Abriendo la foto…',0);
+    const acaba=()=>{$('tquita').textContent='Quitar foto'};
+    let im;try{im=await pixeles(f)}catch{if(n===turno){acaba();di('No se pudo abrir esa foto. Intenta con otra.')}return}
+    if(n!==turno)return;
+    const falla=t=>{if(n!==turno)return;para();acaba();di(t)};
+    try{w??=new Worker('lector/lector.js',{type:'module'})}catch{return falla('Este teléfono no puede leer tickets. Actualiza el sistema para usar esta función.')}
+    w.onerror=e=>{e.preventDefault?.();falla(navigator.onLine?'No se pudo leer el ticket. Intenta otra vez.':'La primera vez se necesita internet para descargar el lector.')};
+    w.onmessage=({data:d})=>{if(n!==turno)return;
+      if(d.paso==='baja')di('Descargando el lector, solo esta vez…',d.v);
+      else if(d.paso==='lee')di('Leyendo el ticket…',d.v);
+      else if(d.paso==='fin'){acaba();llena(d.r);para()}
+      else falla(d.red?'La primera vez se necesita internet para descargar el lector. Inténtalo cuando tengas conexión.':'No se pudo leer el ticket. Intenta otra vez.')};
+    w.postMessage(im,[im.px.buffer])};
+  $('tquita').onclick=()=>{quita();peso()};
+  $('tver').onclick=()=>{if(url)$('tgrande').showModal()};$('tcierra').onclick=()=>$('tgrande').close();
+  $('hoja').addEventListener('close',quita);$('mas').addEventListener('click',peso);
+}
 $('hcerrar').onclick=()=>$('hoja').close();$('hoja').onclick=e=>{if(e.target===$('hoja'))$('hoja').close()};
 ir('inicio');
 
