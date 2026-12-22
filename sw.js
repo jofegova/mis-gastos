@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para abrirla sin internet.
-const C='mis-gastos-4',F=['./','index.html','manifest.webmanifest','icono-180.png','icono-512.png'];
+const C='mis-gastos-5',F=['./','index.html','manifest.webmanifest','icono-180.png','icono-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mis-gastos-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
