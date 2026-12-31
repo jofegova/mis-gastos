@@ -8,3 +8,6 @@ Copyright (c) PaddlePaddle Authors, licencia Apache 2.0 (https://www.apache.org/
 https://github.com/PaddlePaddle/PaddleOCR
 Versiones ONNX distribuidas por RapidOCR, licencia Apache 2.0: https://github.com/RapidAI/RapidOCR
 Cambio hecho a letras.onnx: se quitaron los caracteres que no son del alfabeto latino para reducir su tamaño.
+
+pdf.js y pdf.worker.js: PDF.js 4.10.38 (compilación "legacy"), Mozilla Foundation, licencia Apache 2.0
+https://github.com/mozilla/pdf.js

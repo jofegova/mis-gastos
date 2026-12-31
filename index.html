@@ -220,6 +220,14 @@ fieldset{border:0;padding:0;margin:0}.par{display:grid;grid-template-columns:rep
 .m{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}.m .l{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.m .soft{display:grid;font-size:14px}.m b{overflow-wrap:anywhere}.m u{display:block;height:8px;border-radius:4px;background:var(--track);margin:6px 0;overflow:hidden}.m u i{display:block;height:100%;background:var(--c)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}
 .ftar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}.ftar button{grid-column:1/-1}
+/* Estado de cuenta */
+#tec>.si,#ec-elige{width:100%}#tec .pago{margin:14px 0 0;border-color:var(--ambar);border-left-width:6px}
+#destado{width:min(620px,calc(100vw - 20px));padding:20px 16px}#destado .soft{margin:0}#ec-paso{display:grid;gap:14px}#ec-paso u{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}#ec-paso u i{display:block;height:100%;width:0;background:var(--bar)}
+#ec-paso h3{font-size:17px;margin:8px 0 0}.ecq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.ecr{border-bottom:1px solid var(--line);padding:4px 0 10px}.ecr>label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;font-size:16px;font-weight:400}.ecr b,.ecr small{display:block;overflow-wrap:anywhere}.ecr small{color:var(--soft);font-size:14px}.ecr input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--deep)}
+.ecr .par{margin-left:36px}.ecr .par.uno{grid-template-columns:minmax(0,1fr)}.ecr select{font-size:15px;padding:4px 8px}.ecr.fuera .par{display:none}.ecr.fuera b{font-weight:500}
+.ojo{background:var(--track);border-left:5px solid var(--ambar);border-radius:8px;padding:10px 12px;margin:0;font-size:15px}
+#ec-pie{position:sticky;bottom:-20px;background:var(--bg);margin:0 -16px -20px;padding:12px 16px 16px;border-top:1px solid var(--line);display:grid;gap:8px}#ec-pie button,#ec-paso .ancho{width:100%}.ecx{display:flex;gap:10px;align-items:center;font-size:15px}.ecx input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--deep)}
 /* Presupuestos, comparación, metas y gastos fijos */
 .c .soft{display:flex;justify-content:space-between;gap:10px;margin:4px 0 0;font-size:14px}.c.cerca u i,.c.mal u i{border-radius:0}.c.cerca u i{background:var(--ambar)}.c.mal u i{background:var(--rojo)}.c.mal .soft b{color:var(--red)}.c.cerca .soft b{color:var(--ink)}
 .f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}.f b,.f small{display:block;overflow-wrap:anywhere}.f small{color:var(--soft);font-size:14px}.f>:last-child{text-align:right}
@@ -275,6 +283,7 @@ dialog form{display:grid;gap:12px}dialog .fila{justify-content:space-between;fle
   <div id="tres"></div>
   <div id="tpag" hidden></div>
   <div id="tsaldo"></div>
+  <div class="sec" id="tec" style="margin-bottom:22px"></div>
   <details id="tconf"><summary>Fecha de corte y de pago</summary><form class="ftar" id="ftar" novalidate>
     <label for="corte">Día de corte<input id="corte" inputmode="numeric" placeholder="Ej. 15"></label>
     <label for="plazo">Días para pagar<input id="plazo" inputmode="numeric" placeholder="20"></label><button>Guardar fechas</button></form>
@@ -371,6 +380,7 @@ dialog form{display:grid;gap:12px}dialog .fila{justify-content:space-between;fle
   <p class="soft" id="dp-nota" hidden></p><p class="no" id="dp-err" role="alert" style="margin:0" hidden></p>
   <div class="fila"><button type="button" class="no" id="dp-borrar">Borrar</button><button type="button" data-cierra>Cancelar</button><button class="si">Guardar</button></div>
 </form></dialog>
+<dialog id="destado" class="edi" aria-labelledby="ec-t"><div class="tit" style="margin-bottom:12px"><h2 id="ec-t" tabindex="-1" style="outline:0">Subir estado de cuenta</h2><button type="button" id="ec-x">Cerrar</button></div><div id="ec-paso"></div><input type="file" id="ec-arch" accept="application/pdf,.pdf,image/*" multiple hidden></dialog>
 <dialog id="conf" aria-labelledby="ct"><h2 id="ct">¿Eliminar?</h2><p id="ctx"></p><div class="fila"><button id="cno">Cancelar</button><button id="csi" class="no">Sí, eliminar</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
@@ -608,7 +618,7 @@ const icono=(c,q)=>`<span class="ic" style="--c:${ARTE[c][0]}">${svg(ARTE[c][1])
 const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
 
 let modo=false;const marca=new Set();
-let todo={},fijos=[],metas=[],aportes=[],topes={},pagos={},depositos=[],saldo=null;
+let todo={},fijos=[],metas=[],aportes=[],topes={},pagos={},depositos=[],saldo=null,estados=[];
 let gastos=[],tope=0,corte=0,plazo=20,col=null,aj=null,dl=null,listo=false,ver=iso(new Date()).slice(0,7),edit=null,tt;
 // Las categorías que más usa esta persona en los últimos 90 días van primero.
 const catpinta=()=>{const d=new Date();d.setDate(d.getDate()-90);const f=iso(d),yo=NB.estado().nombre,n={};
@@ -675,7 +685,7 @@ function tarjeta(){
     // Si nadie la marcó como pagada, al pasar la fecha solo lo dice, sin alarma.
     const pz=pagada?(conS?'Cubierta':'Pagada'):fc>0?`Corta ${fc===1?'mañana':`en ${fc} días`}`:fl<0?'La fecha ya pasó':fl===0?'Vence hoy':pl(fl);
     $('tres').innerHTML=`<div class="banco"><div class="pie"><p>Tarjeta de crédito</p><span class="plazo${cerca?' cerca':''}">${cerca?svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'):pagada?svg('<path d="M5 12.5 10 17.5 19 7"/>'):''}${pz}</span></div><svg class="chip" viewBox="0 0 40 29" aria-hidden="true"><rect width="40" height="29" rx="6" fill="#d9c98f"/><path d="M0 10h13v9H0M40 10H27v9h13M13 0v29M27 0v29" fill="none" stroke="#8f7f45" stroke-width="1.3"/></svg><p>${fc>0?'Va para el corte':'Pago del corte'} del ${corto(f)}</p><div class="num" id="tpago">${cifra(conS?fp:normal+msi)}</div><p>${pagada?'Fecha límite:':'Paga hasta el'} <b>${corto(l)}</b></p></div><div class="lin"><span>Compras de un solo pago</span><b class="num">${$$(normal)}</b></div><div class="lin"><span>Mensualidades</span><b class="num">${$$(msi)}</b></div>${otro?`<div class="lin"><span>${otro<0?'Cubierto con el saldo y los depósitos':'Saldo anterior'}</span><b class="num">${otro<0?'−':''}${$$(Math.abs(otro))}</b></div>`:''}`}
-  pagopinta(i);saldopinta();
+  pagopinta(i);saldopinta();ecpinta();
   $('tmsi').innerHTML=act.length?act.map(([g,k])=>`<div class="m">${icono(g.cat,g.quien)}<div style="--c:${ARTE[g.cat][0]}"><div class="l"><b>${esc(g.concepto||g.cat)}</b><b class="num">${$$(cuota(g,Math.max(0,k)))} al mes</b></div><u><i style="width:${Math.max(0,k+1)/g.meses*100}%"></i></u><div class="soft" style="margin:0"><span>${k<0?'Empieza en el corte de '+nombreMes(deIdx(ini(g))).toLowerCase():`Mensualidad ${k+1} de ${g.meses}`}</span><span>${k+1<g.meses?'Después faltan '+$$(resta(g,k+1)):'Es la última'}</span></div></div></div>`).join(''):'<p class="soft">No hay compras a meses activas en este mes. Para registrar una, toca + y elige Crédito y los meses.</p>';
   const px=[1,2,3,4,5,6].map(j=>[i+j,tc.filter(g=>g.meses>1).reduce((a,g)=>{const k=i+j-ini(g);return a+(idx(g.fecha)<=i&&k>=0&&k<g.meses?cuota(g,k):0)},0)]).filter(x=>x[1]);
   $('tprox').innerHTML=px.length?'<h3 style="margin-top:22px">Mensualidades de los próximos cortes</h3>'+px.map(([m,v])=>`<div class="lin"><span>${nombreMes(deIdx(m))}</span><b class="num">${$$(v)}</b></div>`).join(''):'';
@@ -944,6 +954,96 @@ $('fdep').onsubmit=async e=>{e.preventDefault();if(!col)return;const c=pesos($('
   try{await col.doc(dp?.id).set({tipo:'deposito',concepto:$('dp-concepto').value.trim(),importe:c,dia:d,creado:dp?.creado||Date.now(),...(q?{quien:q}:{})});$('ddep').close();toast(dp?'Cambios guardados':`Depósito anotado: ${$$(c)}`)}catch(x){er('dp-err',falla(x))}};
 $('dp-borrar').onclick=async()=>{const{id}=dp,v=todo[id];try{await col.quita([id]);$('ddep').close();toast('Depósito borrado',()=>col.pone({[id]:v}).catch(x=>toast(falla(x))))}catch(x){er('dp-err',falla(x))}};
 
+// ---- Estado de cuenta: se lee en este teléfono, se revisa y se anota solo lo que falta. El archivo no se guarda ni se envía.
+const diasEntre=(a,b)=>Math.round((dt(a)-dt(b))/864e5),ultimoEc=c=>estados.filter(e=>e.clase===c).sort((a,b)=>a.corte<b.corte?1:-1)[0];
+// Solo un estado de crédito pide el otro: el de la cuenta de donde sale el dinero para la tarjeta.
+const faltaCuenta=()=>{const c=ultimoEc('credito');return c&&!c.sincuenta&&!estados.some(e=>e.clase==='cuenta'&&Math.abs(diasEntre(e.corte,c.corte))<=20)?c:null};
+const ECFALTA='Falta el estado de cuenta de la cuenta de donde le meten dinero a la tarjeta';
+function ecpinta(){
+  const f=faltaCuenta(),v=[['credito','Tarjeta de crédito'],['cuenta','Cuenta de donde sale el dinero']].map(([c,n])=>[n,ultimoEc(c)]).filter(x=>x[1]);
+  $('tec').innerHTML=`<h2>Estado de cuenta</h2><p class="soft">Sube el PDF o fotos del estado de cuenta y la app anota los movimientos que falten.</p><button class="si" data-ec>Subir PDF o fotos</button>${f?`<div class="pago" role="status"><p><b>${ECFALTA}.</b><br>Ya subieron el de crédito con corte del ${corto(dt(f.corte))}. Con los dos se ve completo cuánto entró y en qué se fue.</p><button data-ec>Subir el de esa cuenta</button><button class="tx2" data-ecno style="text-align:center">Quitar este aviso</button></div>`:''}${v.length?`<div style="margin-top:12px">${v.map(([n,e])=>`<div class="lin"><span>${n}</span><span class="soft" style="margin:0;text-align:right">hasta el ${corto(dt(e.corte))}</span></div>`).join('')}</div>`:''}`}
+{
+  let r=null,F=[],turno=0,fin=[],pon=null;const P=$('ec-paso'),tit=t=>{$('ec-t').textContent=t};
+  const para=()=>{turno++;fin.forEach(f=>{try{f()}catch{}});fin=[];pon?.(null);pon=null};
+  const inicio=(mal='')=>{para();r=null;F=[];tit('Subir estado de cuenta');P.innerHTML=`${mal?`<p class="ojo" role="alert">${mal}</p>`:''}<p>Puede ser el de la tarjeta de crédito o el de la cuenta de donde le meten dinero. Con el PDF que descargas de tu banco sale mejor que con fotos.</p><p class="soft">Se lee en este teléfono: el archivo no se envía ni se guarda. Vas a revisar todo antes de anotarlo.</p><button type="button" class="si" id="ec-elige">Elegir PDF o fotos</button><p class="soft" id="ec-peso" hidden>Para leer fotos, la primera vez se descargan 29 MB.</p>`;
+    $('ec-elige').onclick=()=>$('ec-arch').click();caches?.open('lector-1').then(c=>c.keys()).then(k=>{const e=$('ec-peso');if(e)e.hidden=k.length>2},()=>{})};
+  const espera=()=>{P.innerHTML='<p id="ec-msj" role="status"></p><u><i></i></u><button type="button" id="ec-can">Cancelar</button>';$('ec-can').onclick=()=>inicio()};
+  const avance=n=>(t,v)=>{if(n!==turno)return;if(!$('ec-msj'))espera();if($('ec-msj').textContent!==t)$('ec-msj').textContent=t;P.querySelector('u i').style.width=Math.round(v*100)+'%'};
+  const clave=n=>mal=>new Promise(si=>{if(n!==turno)return si(null);pon=si;
+    P.innerHTML=`<form id="ec-f" novalidate><p>Este PDF tiene contraseña. Es la que te da tu banco para abrirlo.</p><label for="ec-cl">Contraseña del PDF<input id="ec-cl" type="password" autocomplete="off"></label>${mal?'<p class="no" role="alert" style="margin:0">Esa contraseña no abrió el PDF. Intenta otra vez.</p>':''}<p class="soft">Se usa solo para abrirlo ahora. No se guarda.</p><button class="si">Abrir</button></form>`;
+    $('ec-f').onsubmit=e=>{e.preventDefault();const v=$('ec-cl').value;if(!v)return;pon=null;espera();si(v)};$('ec-cl').focus()});
+  const MAL={red:'Se necesita internet para descargar el lector la primera vez. Inténtalo cuando tengas conexión.',foto:'No se pudo abrir una de las fotos. Intenta con otra.',pdf:'No se pudo abrir ese PDF. Descárgalo otra vez de tu banco o sube fotos de las hojas.',muchas:'Son muchas fotos. Sube hasta 12 a la vez.',viejo:'Este teléfono no puede leer estados de cuenta. Actualiza el sistema para usar esta función.'};
+  $('ec-arch').onchange=async()=>{const a=[...$('ec-arch').files];$('ec-arch').value='';if(!a.length)return;para();const n=turno,mios=fin;espera();avance(n)('Abriendo…',0);
+    try{const m=await import('./lector/subir.js').catch(()=>{throw{tipo:navigator.onLine?'viejo':'red'}}),x=await m.lee(a,iso(new Date()),avance(n),clave(n),mios);if(n!==turno)return;
+      if(!x.movs.length)return inicio('No encontré movimientos. Si son fotos, tómalas de frente, con buena luz y una hoja por foto. Si puedes, sube el PDF.');
+      r=x;arma();revisa()}
+    catch(x){if(n!==turno)return;x?.tipo==='cancelado'?inicio():inicio(MAL[x?.tipo]||'No se pudo leer el archivo. Intenta otra vez.')}
+    finally{mios.splice(0).forEach(f=>{try{f()}catch{}})}};
+  const k=s=>s.normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase();
+  // Separa lo nuevo de lo que ya está anotado. Cada gasto anotado cubre un solo movimiento.
+  function arma(){
+    const cred=r.credito,yo=NB.estado().nombre||quienes()[0]||'',usados=new Set(),veces={};
+    F=r.movs.map(m=>{const dep=cred?m.tipo==='abono':m.tipo==='cargo'&&m.que==='tarjeta',nada=!cred&&m.tipo==='abono',b=`ec-${cred?'c':'d'}${dep?'p':''}-${m.fecha}-${m.centavos}`,n=veces[b]=(veces[b]||0)+1;
+      const previo=gastos.find(g=>g.concepto&&k(g.concepto)===k(m.concepto));
+      return{...m,id:b+'-'+n,clase:nada?'nada':dep?'dep':'gasto',meses:m.meses||1,pago:cred?'Crédito':m.que==='spei'?'Transferencia':'Débito',cat:previo?.cat||m.cat,concepto:previo?previo.concepto:m.concepto,quien:yo,si:true,nota:'',ya:null}});
+    const cubre=(m,g,d)=>{m.ya=g;usados.add(g.id)};
+    for(const m of F)if(todo[m.id]){m.ya=todo[m.id];usados.add(m.id)}
+    for(let d=0;d<=10;d++)for(const m of F){if(m.ya||m.clase==='nada')continue;
+      const g=m.clase==='dep'?d<=5&&depositos.find(x=>!usados.has(x.id)&&x.importe===m.centavos&&Math.abs(diasEntre(x.dia,m.fecha))===d)
+        :gastos.find(x=>!usados.has(x.id)&&x.centavos===m.centavos&&x.meses===m.meses&&(cred?x.pago==='Crédito':x.pago==='Débito'||x.pago==='Transferencia')&&Math.abs(diasEntre(x.fecha,m.fecha))===d&&(d<=5||deFijo(x)||m.meses>1));
+      if(g)cubre(m,g)}
+    for(const m of F){if(m.ya||m.clase!=='gasto')continue;const duda=t=>{m.si=false;m.nota=t};
+      if(m.meses>1&&!MESES.includes(m.meses)){m.no=true;duda(`La app no maneja compras a ${m.meses} meses. Anótala a mano.`);continue}
+      const c=m.cuota&&gastos.find(g=>g.meses>1&&Math.abs(cuota(g,0)-m.centavos)<=100);if(c){m.ya=c;continue}
+      if(m.cuota){duda('Parece una mensualidad. Márcala solo si no has anotado la compra completa.');continue}
+      const s=gastos.find(g=>!usados.has(g.id)&&Math.abs(g.centavos-m.centavos)<=100&&Math.abs(diasEntre(g.fecha,m.fecha))<=3);
+      if(s){usados.add(s.id);duda(`Se parece a uno ya anotado: ${s.concepto||s.cat}, ${$$(s.centavos)}, ${corto(dt(s.fecha))}, ${s.pago}.`)}
+      else if(m.que==='efectivo'&&!cred)duda('Es dinero retirado. Márcalo solo si no anotas aparte lo que pagas en efectivo.');
+      else if(m.que==='spei'&&!cred)duda('Es una transferencia. Márcala solo si fue un gasto.')}
+  }
+  const lineaya=m=>`<div class="lin"><span>${esc(m.concepto)}<small style="display:block;color:var(--soft)">${corto(dt(m.fecha))}</small></span><span class="num">${$$(m.centavos)}</span></div>`;
+  function revisa(){
+    const cred=r.credito,gente=[...new Set([...quienes(),NB.estado().nombre].filter(Boolean))],q=gente.length>1,g=F.filter(m=>!m.ya&&m.clase==='gasto'),deps=F.filter(m=>!m.ya&&m.clase==='dep'),ya=F.filter(m=>m.ya),nada=F.filter(m=>m.clase==='nada'),sm=a=>a.reduce((t,m)=>t+m.centavos,0),tjs=[...new Set(g.map(m=>m.tarjeta||''))];
+    const fila=m=>{const i=F.indexOf(m);return`<div class="ecr${m.si?'':' fuera'}" data-i="${i}"><label><input type="checkbox"${m.si?' checked':''}${m.no?' disabled':''}><span><b>${esc(m.concepto)}</b><small>${corto(dt(m.fecha))}${m.meses>1?` · a ${m.meses} meses${m.van?`, va en la ${m.van}`:''}`:''}</small>${m.nota?`<small>${esc(m.nota)}</small>`:''}</span><span class="num">${$$(m.centavos)}</span></label>${m.clase==='dep'?'':`<div class="par${q?'':' uno'}"><select data-c="cat" aria-label="Categoría de ${esc(m.concepto)}">${CATS.map(c=>`<option${c===m.cat?' selected':''}>${c}</option>`).join('')}</select>${q?`<select data-c="quien" aria-label="Quién hizo ${esc(m.concepto)}">${gente.map(p=>`<option${p===m.quien?' selected':''}>${esc(p)}</option>`).join('')}</select>`:''}</div>`}</div>`};
+    const nuevos=g.filter(m=>!m.nota),dudas=g.filter(m=>m.nota),dc=r.corteLeido&&cred?+r.corte.slice(8):0,dp=dc&&r.limite?diasEntre(r.limite,r.corte):0,fechas=dc&&dp>=1&&dp<=60&&dc!==corte;
+    tit('Revisa los movimientos');
+    P.innerHTML=`<label for="ec-tipo">¿De dónde es?<select id="ec-tipo"><option value="1">Tarjeta de crédito</option><option value=""${cred?'':' selected'}>Cuenta de débito o nómina</option></select></label>
+      <p class="soft">${r.corte?`Hasta el ${corto(dt(r.corte))}. `:''}Encontré ${F.length} ${F.length===1?'movimiento':'movimientos'}${ya.length?`; ${ya.length} ya ${ya.length===1?'estaba':'estaban'}`:''}.${cred&&r.pago?` El banco pide ${$$(r.pago)} para no generar intereses${r.limite?`, a más tardar el ${corto(dt(r.limite))}`:''}.`:''}</p>
+      ${r.cuadra?'<p class="soft"><b>La suma coincide con los totales del banco.</b></p>':r.cuadra===false?`<p class="ojo">Revisa si falta algo: leí ${$$(r.leido.cargo)} de cargos${r.total.hayA?` y ${$$(r.leido.abono)} de abonos`:''}, y el banco dice ${$$(r.total.cargo)}${r.total.hayA?` y ${$$(r.total.abono)}`:''}.</p>`:'<p class="soft">Compara los montos con tu estado de cuenta antes de anotarlos.</p>'}
+      ${r.sin?`<p class="ojo">No pude leer el monto de ${r.sin} ${r.sin===1?'movimiento':'movimientos'}. Búscalos en tu estado de cuenta y anótalos a mano.</p>`:''}${r.recortado?'<p class="ojo">El archivo es muy largo y no se leyó completo. Súbelo por partes.</p>':''}
+      ${q&&g.length?tjs.map((t,i)=>`<label class="ecq" for="ec-q${i}"><span>${t?`Tarjeta ${esc(t)} es de`:'Las compras son de'}</span><select id="ec-q${i}" data-t="${esc(t)}">${gente.map(p=>`<option${g.filter(m=>(m.tarjeta||'')===t).every(m=>m.quien===p)?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`).join(''):''}
+      ${nuevos.length?`<div><h3>Por anotar (${nuevos.length})</h3>${nuevos.map(fila).join('')}</div>`:''}
+      ${dudas.length?`<div><h3>Decide tú (${dudas.length})</h3>${dudas.map(fila).join('')}</div>`:''}
+      ${deps.length?saldo?`<div><h3>${cred?'Pagos y devoluciones':'Pagos a la tarjeta de crédito'} (${deps.length})</h3><p class="soft">Se anotan como depósitos a la tarjeta, no como gastos.</p>${deps.map(fila).join('')}</div>`:`<p class="soft">${cred?'Los pagos y devoluciones':'Los pagos a la tarjeta de crédito'} (${$$(sm(deps))}) no se anotan como gastos.</p>`:''}
+      ${nada.length?`<p class="soft">Entraron ${$$(sm(nada))} a esta cuenta. No se anotan como gastos.</p>`:''}
+      ${ya.length?`<details><summary>Ya estaban anotados (${ya.length})</summary>${ya.map(lineaya).join('')}</details>`:''}
+      ${fechas?`<label class="ecx"><input type="checkbox" id="ec-fechas"${corte?'':' checked'}><span>Usar las fechas de este estado: corte el día ${dc} y ${dp} días para pagar</span></label>`:''}
+      <div id="ec-pie"><p class="err" id="ec-err" role="alert" hidden></p><button type="button" class="si" id="ec-ok"></button></div>`;
+    $('ec-tipo').onchange=()=>{r.credito=!!$('ec-tipo').value;arma();revisa()};$('ec-ok').onclick=guarda;cuenta()}
+  const van=()=>F.filter(m=>!m.ya&&m.si&&(m.clase==='gasto'||m.clase==='dep'&&saldo));
+  const cuenta=()=>{const v=van();$('ec-ok').textContent=v.length?`Anotar ${v.length} ${v.length===1?'movimiento':'movimientos'}`:'Listo, no anotar nada'};
+  P.addEventListener('change',e=>{const f=e.target.closest('.ecr'),t=e.target;
+    if(f){const m=F[f.dataset.i];if(t.type==='checkbox'){m.si=t.checked;f.classList.toggle('fuera',!m.si);cuenta()}else m[t.dataset.c]=t.value}
+    else if(t.dataset.t!==undefined)F.forEach((m,i)=>{if((m.tarjeta||'')===t.dataset.t){m.quien=t.value;const s=P.querySelector(`.ecr[data-i="${i}"] [data-c=quien]`);if(s)s.value=t.value}})});
+  async function guarda(){
+    if(!col)return;const v=van(),clase=r.credito?'credito':'cuenta',hoy=iso(new Date()),con=q=>q?{quien:q}:{},o={};
+    // `creado` es el inicio del día de la compra: si ese mismo día se escribió el saldo del banco, ya la incluye.
+    v.forEach((m,i)=>{const creado=+dt(m.fecha)+i;o[m.id]=m.clase==='dep'?{tipo:'deposito',concepto:m.concepto,importe:m.centavos,dia:m.fecha,creado,...con(NB.estado().nombre)}:{centavos:m.centavos,concepto:m.concepto,cat:m.cat,fecha:m.fecha,pago:m.pago,meses:m.meses,creado,...con(m.quien)}});
+    if(r.corte){const i=`estado-${clase}-${r.corte}`;o[i]={tipo:'estado',clase,corte:r.corte,importe:r.credito&&r.pago||0,dia:hoy,creado:Date.now(),...(todo[i]?.sincuenta?{sincuenta:true}:{})}}
+    const ids=Object.keys(o),viejos=Object.fromEntries(ids.filter(i=>todo[i]).map(i=>[i,todo[i]])),fch=$('ec-fechas')?.checked?{corte:+r.corte.slice(8),plazo:diasEntre(r.limite,r.corte)}:null,cred=r.credito;
+    $('ec-ok').disabled=true;
+    try{if(ids.length)await col.pone(o);if(fch)await aj.set(fch)}catch(x){$('ec-ok').disabled=false;return er('ec-err',falla(x))}
+    const t=v.length?`Anotados: ${v.length}`:'No se anotó nada nuevo',desh=v.length?async()=>{try{await col.quita(ids.filter(i=>!viejos[i]));if(Object.keys(viejos).length)await col.pone(viejos)}catch(x){toast(falla(x))}}:null;
+    setTimeout(()=>{if(cred&&faltaCuenta()){tit('Falta un estado de cuenta');r=null;F=[];
+        P.innerHTML=`<p>${esc(t)}.</p><p class="ojo" role="alert"><b>${ECFALTA}.</b><br>Súbelo para ver completo cuánto entró y en qué se fue. Lo que ya esté anotado no se repite.</p><button type="button" class="si" id="ec-otro">Subir el de esa cuenta</button><button type="button" id="ec-luego">Después</button>`;
+        $('ec-otro').onclick=()=>$('ec-arch').click();$('ec-luego').onclick=()=>{$('destado').close();toast(t,desh)};$('destado').scrollTop=0}
+      else{$('destado').close();toast(t,desh)}})}
+  $('ec-x').onclick=()=>$('destado').close();$('destado').addEventListener('close',()=>{para();r=null;F=[];P.innerHTML=''});
+  $('destado').addEventListener('cancel',e=>{if(e.target===$('destado')&&r)e.preventDefault()});
+  $('tec').onclick=async e=>{if(e.target.closest('[data-ec]')){inicio();$('destado').showModal();return}
+    if(e.target.closest('[data-ecno]')){const c=faltaCuenta();if(!c)return;const v=todo[c.id];try{await col.pone({[c.id]:{...v,sincuenta:true}});toast('Aviso quitado',()=>col.pone({[c.id]:v}).catch(x=>toast(falla(x))))}catch(x){toast(falla(x))}}};
+}
+
 const filas=a=>[...a].sort((x,y)=>x.fecha<y.fecha?-1:x.fecha>y.fecha?1:x.creado-y.creado).map(g=>({Fecha:g.fecha,Concepto:g.concepto,Categoría:g.cat,'Forma de pago':g.pago,Monto:(g.centavos/100).toFixed(2),Meses:g.meses,...(quienes().length?{Quién:g.quien||''}:{})}));
 const filasMes=a=>[...a].sort((x,y)=>x.fecha<y.fecha?-1:x.fecha>y.fecha?1:x.creado-y.creado).map(g=>({Fecha:g.fecha,Concepto:g.concepto,Categoría:g.cat,'Forma de pago':g.pago,'Cargo del mes':(g.centavos/100).toFixed(2),Mensualidad:g.k?`${g.k} de ${g.meses}`:'','Compra total':((g.total??g.centavos)/100).toFixed(2),...(quienes().length?{Quién:g.quien||''}:{})}));
 async function baja(f,n){
@@ -1096,7 +1196,7 @@ pmes();pinta();
       const de=t=>Object.entries(todo).filter(([,g])=>g.tipo===t&&Number.isFinite(g.importe)).map(([id,g])=>({...g,id,creado:+g.creado||0,...(g.quien?{quien:String(g.quien)}:{})})),mes=m=>/^\d{4}-\d\d$/.test(m||'');
       fijos=de('fijo').filter(f=>f.dia>=1&&f.dia<=31&&mes(f.desde)).map(f=>({...f,concepto:String(f.concepto??''),cat:CATS.includes(f.cat)?f.cat:'Otros',pago:PAGOS.includes(f.pago)?f.pago:'Efectivo'}));
       metas=de('meta').filter(m=>m.importe>0).map(m=>({...m,nombre:String(m.nombre??'Meta'),para:mes(m.para)?m.para:''}));aportes=de('aporte').filter(a=>fechaOk(a.dia));
-      depositos=de('deposito').filter(d=>d.importe>0&&fechaOk(d.dia)).map(d=>({...d,concepto:String(d.concepto??'')}));saldo=de('saldo').find(x=>x.id==='saldo'&&fechaOk(x.dia))||null;
+      depositos=de('deposito').filter(d=>d.importe>0&&fechaOk(d.dia)).map(d=>({...d,concepto:String(d.concepto??'')}));estados=de('estado').filter(e=>fechaOk(e.corte));saldo=de('saldo').find(x=>x.id==='saldo'&&fechaOk(x.dia))||null;
       topes=Object.fromEntries(de('tope').filter(t=>t.importe>0&&CATS.includes(t.cat)).map(t=>[t.cat,t.importe]));pagos=Object.fromEntries(de('pago').filter(p=>mes(p.corte)&&fechaOk(p.dia)).map(p=>[p.corte,p]));
       gastos=s.docs.map(d=>({id:d.id,...d.data()})).filter(g=>!g.tipo&&Number.isFinite(g.centavos)&&fechaOk(g.fecha)).map(g=>({...g,concepto:String(g.concepto??''),cat:CATS.includes(g.cat)?g.cat:'Otros',pago:PAGOS.includes(g.pago)?g.pago:'Efectivo',meses:MESES.includes(+g.meses)&&g.pago==='Crédito'?+g.meses:1,creado:+g.creado||0,...(g.quien?{quien:String(g.quien)}:{})})).sort((a,b)=>b.creado-a.creado);
       if(!s.metadata.fromCache){clearTimeout(lento);aviso('');listo=true}

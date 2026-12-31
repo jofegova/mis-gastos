@@ -22,5 +22,7 @@ const prepara=async()=>{
   ort.env.wasm.numThreads=1;ort.env.wasm.wasmBinary=w;return crea(ort,d,l,t.split('\n'))};
 onmessage=async e=>{
   try{lee??=prepara();const f=await lee;postMessage({paso:'lee',v:0});
-    postMessage({paso:'fin',r:interpreta(await f(e.data,v=>postMessage({paso:'lee',v})))})}
+    const{lado,...im}=e.data,cs=await f(im,v=>postMessage({paso:'lee',v}),lado);
+    // Con `lado` se pide el texto de una hoja (estado de cuenta); sin él, los datos de un ticket.
+    postMessage({paso:'fin',r:lado?cs:interpreta(cs)})}
   catch(x){lee=null;bajado=0;postMessage({paso:'error',red:x?.message==='red',t:String(x?.message||x)})}};

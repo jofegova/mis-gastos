@@ -26,10 +26,10 @@ function caja(p){
   let{ux,uy,w,h}=m;if(Math.abs(ux)<Math.abs(uy)){[ux,uy]=[uy,-ux];[w,h]=[h,w]}if(ux<0){ux=-ux;uy=-uy}
   return{ux,uy,w,h,cx:m.cx,cy:m.cy}}
 
-export async function crea(ort,det,rec,letras,lado=LADO){
+export async function crea(ort,det,rec,letras){
   const op={executionProviders:['wasm'],graphOptimizationLevel:'all',enableCpuMemArena:false};
   const sd=await ort.InferenceSession.create(det,op),sr=await ort.InferenceSession.create(rec,op);
-  async function ubica(im){
+  async function ubica(im,lado){
     const e=Math.min(1,lado/Math.max(im.w,im.h)),W=Math.max(32,Math.round(im.w*e/32)*32),H=Math.max(32,Math.round(im.h*e/32)*32);
     const s=reduce(im,W,H),n=W*H,t=new Float32Array(n*3),M=[.485,.456,.406],D=[.229,.224,.225];
     for(let c=0;c<3;c++)for(let i=0;i<n;i++)t[c*n+i]=(s[i*3+2-c]/255-M[c])/D[c];
@@ -52,10 +52,11 @@ export async function crea(ort,det,rec,letras,lado=LADO){
     let s='',p=0,n=0,ant=0;
     for(let i=0;i<T;i++){let b=0,mx=-1;for(let j=0;j<C;j++)if(d[i*C+j]>mx){mx=d[i*C+j];b=j}if(b&&b!==ant){s+=letras[b];p+=mx;n++}ant=b}
     return{t:s.trim(),p:n?p/n:0}}
-  return async function lee(im,avance=()=>{}){
-    let cs=await ubica(im);avance(.3);
+  // Una hoja con letra pequeña necesita un lado mayor que un ticket.
+  return async function lee(im,avance=()=>{},lado=LADO){
+    let cs=await ubica(im,lado);avance(.3);
     const ancho=cs.filter(c=>c.w>c.h*1.5).length,alto=cs.filter(c=>c.h>c.w*1.5).length;
-    if(alto>ancho){im=gira(im,1);cs=await ubica(im)}
+    if(alto>ancho){im=gira(im,1);cs=await ubica(im,lado)}
     // De cabeza, los renglones se leen con muy poca seguridad.
     const largos=[...cs].filter(c=>c.w>c.h*2.5).sort((a,b)=>b.w-a.w).slice(1,6);let p=0;
     for(const c of largos)p+=(await reconoce(im,c)).p/largos.length;
